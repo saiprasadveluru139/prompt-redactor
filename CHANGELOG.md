@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.0] - 2026-12-11
+
+### Changed
+
+- Stability declaration — no behaviour change from 0.3.0. The following
+  are the stable 1.x surface and will not change incompatibly within the
+  1.x line:
+  - Vault format version 1 (the serialized placeholder vault shared by
+    the Python and TypeScript packages — redact in one language, restore
+    in the other).
+  - The Python API: `PromptRedactor` (text and structured redaction and
+    restore), `PlaceholderVault`, `StreamingPlaceholderRestorer`, and
+    `find_recognized_values` with the recogniser set shipped in 0.1.0
+    and 0.2.0 (shape recognisers with checksum/assignment-rule
+    validation, plus the key=value secret recogniser).
+  - The `redact` / `restore` command line interface and its exit codes.
+  - The TypeScript core in `typescript/` mirroring the same API and
+    vault format.
+- Development Status classifier moves from Alpha to Beta.
+
+The Python package is not on PyPI yet (publication is pending a
+trusted-publisher setup step) and the TypeScript package is not on npm
+yet; both install from the GitHub repository.
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

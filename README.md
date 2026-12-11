@@ -137,6 +137,16 @@ Python and restore in TypeScript, or the other way around; cross-language
 compatibility is covered by tests in both suites. It is not published to
 npm yet.
 
+## Stability (1.x)
+
+Version 1.0.0 is a stability declaration — no behaviour change from
+0.3.0. Within the 1.x line, the following will not change incompatibly:
+vault format version 1 (shared byte-for-byte between the Python and
+TypeScript packages), the Python API (`PromptRedactor`,
+`PlaceholderVault`, `StreamingPlaceholderRestorer`,
+`find_recognized_values`), the recogniser set, the `redact` / `restore`
+CLI and its exit codes, and the TypeScript core that mirrors them.
+
 ## Honest limitations
 
 - Pattern-based detection has false negatives: a secret in a novel format,
