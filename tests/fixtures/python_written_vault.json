@@ -1,0 +1,20 @@
+{
+  "entries": [
+    {
+      "original_text": "4111 1111 1111 1111",
+      "placeholder": "CREDIT_CARD_1",
+      "placeholder_prefix": "CREDIT_CARD"
+    },
+    {
+      "original_text": "jane.doe@example.com",
+      "placeholder": "EMAIL_ADDRESS_1",
+      "placeholder_prefix": "EMAIL_ADDRESS"
+    },
+    {
+      "original_text": "(415) 555-0132",
+      "placeholder": "PHONE_NUMBER_1",
+      "placeholder_prefix": "PHONE_NUMBER"
+    }
+  ],
+  "format_version": 1
+}

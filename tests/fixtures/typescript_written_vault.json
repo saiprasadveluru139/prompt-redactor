@@ -1,0 +1,15 @@
+{
+  "format_version": 1,
+  "entries": [
+    {
+      "placeholder": "API_KEY_1",
+      "placeholder_prefix": "API_KEY",
+      "original_text": "sk-proj-abcdefghijklmnopqrstuvwx"
+    },
+    {
+      "placeholder": "EMAIL_ADDRESS_1",
+      "placeholder_prefix": "EMAIL_ADDRESS",
+      "original_text": "admin@example.org"
+    }
+  ]
+}
