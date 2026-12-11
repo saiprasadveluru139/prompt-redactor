@@ -129,6 +129,14 @@ Redacts a support prompt, answers it with a stand-in model that only ever
 sees placeholders, and streams the answer back through the restorer in
 7-character chunks.
 
+## TypeScript
+
+A TypeScript port lives in [`typescript/`](typescript/README.md) with the
+same recognisers, placeholders, and vault format version 1 — redact in
+Python and restore in TypeScript, or the other way around; cross-language
+compatibility is covered by tests in both suites. It is not published to
+npm yet.
+
 ## Honest limitations
 
 - Pattern-based detection has false negatives: a secret in a novel format,

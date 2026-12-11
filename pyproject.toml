@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prompt-redactor"
-version = "0.2.0"
+version = "0.3.0"
 description = "Reversible redaction for prompts, logs and test fixtures: replace personal data and secrets with stable placeholders before text leaves your process, and restore the originals in the response — locally, with no model download."
 readme = "README.md"
 requires-python = ">=3.11"

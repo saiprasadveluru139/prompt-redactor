@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-11
+
+### Added
+
+- TypeScript port in `typescript/`: the same recognisers (patterns,
+  Luhn / SSA / IPv4 validators, and the key=value secret recogniser),
+  the same `PlaceholderVault`, text and structured redaction, and the
+  streaming placeholder restorer, following the Python package's rules
+  exactly with full descriptive names. The TypeScript demo reproduces
+  the Python demo's round trip.
+- Cross-language vault compatibility, proven in both directions by
+  tests: the TypeScript suite restores from a committed Python-written
+  vault fixture and asserts its redaction serializes to the same vault
+  data; the Python suite restores from a committed TypeScript-written
+  vault fixture. Vault format version 1 is unchanged, so "redact in one
+  language, restore in the other" is a tested claim.
+- The CI tests workflow now also runs the TypeScript suite.
+
+The TypeScript package is not published to npm yet.
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
