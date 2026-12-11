@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-11
+
+### Added
+
+- Key=value secret recogniser for configuration and log lines: in an
+  assignment (`key=value`, `key: value`, JSON `"key": "value"`, optionally
+  quoted values), the value is redacted when the key name is a known secret
+  name (`password`, `api_key`, `client_secret`, `access_token`, …) or ends
+  with one as a whole trailing segment (`database_password`,
+  `aws_secret_access_key`). Only the value is replaced — the key, separator,
+  and quotes stay. Precision guards: `token_count` and `password_length`
+  are not flagged (the sensitive word is not the trailing segment), values
+  shorter than four characters are skipped, and environment-variable
+  references (`${...}`), masked values (`********`), and literals such as
+  `null` are left alone. On an exact span tie with a shape recogniser, the
+  assignment wins (`password=<card-shaped digits>` is a password).
+
 ## [0.1.0] - 2026-12-11
 
 ### Added

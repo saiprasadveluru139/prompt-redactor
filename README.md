@@ -59,6 +59,17 @@ distinctive, and formats with checksums are validated before they match:
 | `Bearer …` header values | `ACCESS_TOKEN_n` | only the token, not the word Bearer |
 | URLs with embedded passwords | `CONNECTION_STRING_n` | credentials + host span |
 | Private key blocks (PEM) | `PRIVATE_KEY_n` | whole block, one placeholder |
+| Secrets in `key=value` / `key: value` assignments | `PASSWORD_n` / `API_KEY_n` / `SECRET_n` / `ACCESS_TOKEN_n` | key name |
+
+The assignment recogniser covers the shape secrets take in `.env` files,
+YAML/INI configuration, JSON members, and log lines — where the value itself
+(a password, a shared secret) has no distinctive shape at all. A key matches
+when its name is a known secret name or ends with one as a whole trailing
+segment (`database_password`, `aws_secret_access_key` match; `token_count`
+and `password_length` do not). Only the value is replaced; the key, the
+separator, and any quotes stay. Environment-variable references
+(`password=${DATABASE_PASSWORD}`), masked values (`********`), and literals
+like `null` are left alone, as are values shorter than four characters.
 
 Person and place **names are not recognized** — without a language model
 they cannot be detected reliably, and guessing destroys the coreference the

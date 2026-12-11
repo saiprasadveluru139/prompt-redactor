@@ -47,5 +47,30 @@ def main() -> None:
     print(f"  {restored_response}")
 
 
+CONFIGURATION_LINES = (
+    "DATABASE_URL=postgres://db.internal:5432/app\n"
+    "DATABASE_PASSWORD=hunter2secret\n"
+    'api_key: "abcdef1234567890"\n'
+    "token_count=4096\n"
+    "password=${DATABASE_PASSWORD}\n"
+)
+
+
+def demo_configuration_lines() -> None:
+    """Redact configuration/log lines: key=value secrets have no shape."""
+    redactor = PromptRedactor()
+    result = redactor.redact_text(CONFIGURATION_LINES)
+    print("\nConfiguration lines, redacted (keys stay, secret values go):")
+    print(result.redacted_text)
+    print(f"Replacements: {result.replacements}")
+    assert "hunter2secret" not in result.redacted_text
+    assert "abcdef1234567890" not in result.redacted_text
+    # Not secrets: the token count and the environment-variable reference.
+    assert "token_count=4096" in result.redacted_text
+    assert "password=${DATABASE_PASSWORD}" in result.redacted_text
+    assert redactor.restore_text(result.redacted_text) == CONFIGURATION_LINES
+
+
 if __name__ == "__main__":
     main()
+    demo_configuration_lines()
