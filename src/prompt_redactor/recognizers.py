@@ -143,6 +143,135 @@ _PATTERN_RECOGNIZERS: list[tuple[str, str, re.Pattern[str], str]] = [
 ]
 
 
+# Key names whose assigned value is a secret, mapped to the placeholder
+# prefix for that value. A key matches when its full name is in this table
+# or when it ends with one of these names as a whole trailing segment, so
+# ``database_password`` and ``aws_secret_access_key`` match while
+# ``token_count`` (the sensitive word is not the trailing segment) does not.
+_KEY_VALUE_SECRET_PLACEHOLDER_PREFIXES: dict[str, str] = {
+    "password": "PASSWORD",
+    "passwd": "PASSWORD",
+    "pwd": "PASSWORD",
+    "api_key": "API_KEY",
+    "apikey": "API_KEY",
+    "secret_key": "SECRET",
+    "client_secret": "SECRET",
+    "secret": "SECRET",
+    "access_token": "ACCESS_TOKEN",
+    "auth_token": "ACCESS_TOKEN",
+    "refresh_token": "ACCESS_TOKEN",
+    "session_token": "ACCESS_TOKEN",
+    "token": "ACCESS_TOKEN",
+    "access_key": "ACCESS_KEY",
+    "private_key": "PRIVATE_KEY",
+    "credential": "SECRET",
+    "credentials": "SECRET",
+}
+
+# Assigned values that are plainly not secrets: environment-variable
+# references, documentation placeholders, and empty-ish literals that show
+# up constantly in configuration files and log lines.
+_NON_SECRET_ASSIGNED_VALUES = {
+    "",
+    "none",
+    "null",
+    "true",
+    "false",
+    "undefined",
+    "redacted",
+    "[redacted]",
+    "changeme",
+    "change-me",
+    "example",
+    "placeholder",
+    "masked",
+    "hidden",
+    "todo",
+}
+
+_KEY_VALUE_ASSIGNMENT_PATTERN = re.compile(
+    r"""(?P<key_quote>["']?)(?P<key_name>[A-Za-z][A-Za-z0-9_.\-]*)"""
+    r"""(?P=key_quote)\s*[:=]\s*"""
+    r"""(?P<assigned_value>"[^"\n]+"|'[^'\n]+'|[^\s,;\]]+)"""
+)
+
+
+def _placeholder_prefix_for_key_name(key_name: str) -> str | None:
+    """Return the placeholder prefix when *key_name* names a secret.
+
+    The key is normalized to underscore-joined lowercase segments; it
+    matches when the whole normalized name is a known secret name, or when
+    the name ends with a known secret name as whole trailing segments.
+    """
+    normalized_key_name = re.sub(r"[.\-]+", "_", key_name.lower()).strip("_")
+    if normalized_key_name in _KEY_VALUE_SECRET_PLACEHOLDER_PREFIXES:
+        return _KEY_VALUE_SECRET_PLACEHOLDER_PREFIXES[normalized_key_name]
+    key_segments = normalized_key_name.split("_")
+    for candidate_length in range(len(key_segments) - 1, 0, -1):
+        trailing_name = "_".join(key_segments[-candidate_length:])
+        if trailing_name in _KEY_VALUE_SECRET_PLACEHOLDER_PREFIXES:
+            return _KEY_VALUE_SECRET_PLACEHOLDER_PREFIXES[trailing_name]
+    return None
+
+
+def _is_plausible_assigned_secret_value(value_text: str) -> bool:
+    """Reject assigned values that are references or placeholders, not secrets."""
+    if len(value_text) < 4:
+        return False
+    lowered_value = value_text.lower()
+    if lowered_value in _NON_SECRET_ASSIGNED_VALUES:
+        return False
+    if value_text.startswith(("${", "$", "<", "{{", "%(")):
+        return False
+    if set(value_text) <= {"*", "x", "X", ".", "-"}:
+        return False
+    # A value that is already one of this package's placeholders needs no
+    # redaction (and redacting it would break later restore).
+    if re.fullmatch(r"[A-Z][A-Z0-9_]*_\d+", value_text):
+        return False
+    return True
+
+
+def _find_key_value_secret_values(text: str) -> list[RecognizedValue]:
+    """Find secrets written as ``key=value`` or ``key: value`` assignments.
+
+    This is the shape secrets take in .env files, YAML/INI configuration,
+    JSON object members, and log lines — places the shape-based recognisers
+    cannot help, because the value itself (a password, a shared secret) has
+    no distinctive shape. Only the value is reported; the key name, the
+    separator, and any surrounding quotes stay in the text.
+    """
+    recognized_values: list[RecognizedValue] = []
+    for match in _KEY_VALUE_ASSIGNMENT_PATTERN.finditer(text):
+        placeholder_prefix = _placeholder_prefix_for_key_name(match.group("key_name"))
+        if placeholder_prefix is None:
+            continue
+        raw_assigned_value = match.group("assigned_value")
+        value_start_offset, value_end_offset = match.span("assigned_value")
+        if (
+            len(raw_assigned_value) >= 2
+            and raw_assigned_value[0] in "\"'"
+            and raw_assigned_value[-1] == raw_assigned_value[0]
+        ):
+            value_text = raw_assigned_value[1:-1]
+            value_start_offset += 1
+            value_end_offset -= 1
+        else:
+            value_text = raw_assigned_value
+        if not _is_plausible_assigned_secret_value(value_text):
+            continue
+        recognized_values.append(
+            RecognizedValue(
+                kind="key_value_secret",
+                placeholder_prefix=placeholder_prefix,
+                start_offset=value_start_offset,
+                end_offset=value_end_offset,
+                original_text=value_text,
+            )
+        )
+    return recognized_values
+
+
 def _validator_accepts(validator_name: str, matched_text: str) -> bool:
     if validator_name == "none" or validator_name == "bearer_value_only":
         return True
@@ -185,7 +314,17 @@ def find_recognized_values(text: str) -> list[RecognizedValue]:
                     original_text=original_text,
                 )
             )
-    candidates.sort(key=lambda value: (value.start_offset, -(value.end_offset - value.start_offset)))
+    candidates.extend(_find_key_value_secret_values(text))
+    # At the same start, the longest match wins; on an exact span tie the
+    # key=value assignment wins, because the key name says what the value
+    # is in this document (``password=<card-shaped digits>`` is a password).
+    candidates.sort(
+        key=lambda value: (
+            value.start_offset,
+            -(value.end_offset - value.start_offset),
+            0 if value.kind == "key_value_secret" else 1,
+        )
+    )
     accepted: list[RecognizedValue] = []
     occupied_until = -1
     for candidate in candidates:
