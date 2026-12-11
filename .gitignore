@@ -10,3 +10,5 @@ venv/
 *.key
 *.pem
 *.vault.json
+node_modules/
+typescript/dist/
