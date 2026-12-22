@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- IPv6 address recogniser in both the Python and TypeScript
+  implementations, sharing the `IP_ADDRESS_n` placeholder with IPv4:
+  the full eight-group form, `::`-compressed forms, and the
+  IPv4-embedded form (`::ffff:192.168.0.1`) are redacted, and every
+  candidate is parser-validated, so colon sequences that are not
+  addresses — times of day (`12:34:56`), MAC addresses, doubled `::`
+  compression — are left alone.
+
+### Fixed
+
+- README install section no longer says the package is awaiting PyPI
+  publication; `prompt-redactor` 1.0.0 is live on PyPI.
+
 ## [1.0.0] - 2026-12-11
 
 ### Changed

@@ -43,7 +43,52 @@ function isPlausibleSocialSecurityNumber(digits: string): boolean {
   return groupNumber !== 0 && serialNumber !== 0;
 }
 
-type ValidatorName = "none" | "bearer_value_only" | "luhn" | "social_security" | "ipv4";
+function isValidIpv6Address(candidateText: string): boolean {
+  // Mirrors the Python package's parser check: the candidate pattern is
+  // deliberately broad, so this validation is what keeps precision —
+  // times of day (12:34:56) and MAC addresses (six groups, no
+  // compression) are rejected because neither is a valid IPv6 address.
+  if (candidateText.includes("%")) {
+    // Zone identifiers (fe80::1%eth0) name an interface, not the address.
+    return false;
+  }
+  let addressText = candidateText;
+  let ipv4TailGroupCount = 0;
+  const lastColonIndex = addressText.lastIndexOf(":");
+  const possibleIpv4Tail = addressText.slice(lastColonIndex + 1);
+  if (possibleIpv4Tail.includes(".")) {
+    const octets = possibleIpv4Tail.split(".");
+    const isValidIpv4Tail =
+      octets.length === 4 &&
+      octets.every((octet) => /^\d{1,3}$/.test(octet) && Number(octet) <= 255);
+    if (!isValidIpv4Tail) {
+      return false;
+    }
+    ipv4TailGroupCount = 2;
+    addressText = addressText.slice(0, lastColonIndex);
+    if (addressText.endsWith(":")) {
+      // The removed colon was the second half of a "::" compression.
+      addressText += ":";
+    }
+  }
+  const compressionParts = addressText.split("::");
+  if (compressionParts.length > 2) {
+    return false;
+  }
+  const hasCompressionMarker = compressionParts.length === 2;
+  const groupTexts = compressionParts.flatMap((part) =>
+    part === "" ? [] : part.split(":"),
+  );
+  if (!groupTexts.every((groupText) => /^[0-9A-Fa-f]{1,4}$/.test(groupText))) {
+    return false;
+  }
+  const totalGroupCount = groupTexts.length + ipv4TailGroupCount;
+  // With "::", at least one group is compressed away, so the explicit
+  // groups number at most seven; without it, exactly eight are required.
+  return hasCompressionMarker ? totalGroupCount <= 7 : totalGroupCount === 8;
+}
+
+type ValidatorName = "none" | "bearer_value_only" | "luhn" | "social_security" | "ipv4" | "ipv6";
 
 interface PatternRecognizer {
   kind: string;
@@ -130,6 +175,17 @@ const PATTERN_RECOGNIZERS: PatternRecognizer[] = [
     placeholderPrefix: "IP_ADDRESS",
     pattern: /\b(?:\d{1,3}\.){3}\d{1,3}\b/g,
     validatorName: "ipv4",
+  },
+  {
+    kind: "ipv6_address",
+    placeholderPrefix: "IP_ADDRESS",
+    // Broad candidate shape (at least two colons, ending in a hex
+    // digit); the parser validator rejects anything that is not a
+    // real IPv6 address. Covers the full eight-group form, the
+    // "::"-compressed forms, and the IPv4-embedded form
+    // (::ffff:192.168.0.1).
+    pattern: /(?:[0-9A-Fa-f:.]*:){2,}[0-9A-Fa-f:.]*[0-9A-Fa-f]/g,
+    validatorName: "ipv6",
   },
 ];
 
@@ -251,6 +307,9 @@ function validatorAccepts(validatorName: ValidatorName, matchedText: string): bo
       const value = Number(octet);
       return value >= 0 && value <= 255;
     });
+  }
+  if (validatorName === "ipv6") {
+    return isValidIpv6Address(matchedText);
   }
   return false;
 }

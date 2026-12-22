@@ -35,8 +35,7 @@ restorer, in one dependency-free library plus a CLI for logs and fixtures.
 ## Install
 
 ```bash
-pip install prompt-redactor   # once published to PyPI; until then:
-pip install git+https://github.com/saiprasadveluru139/prompt-redactor
+pip install prompt-redactor
 ```
 
 Requires Python 3.11+. No runtime dependencies.
@@ -53,6 +52,7 @@ distinctive, and formats with checksums are validated before they match:
 | US Social Security numbers | `SOCIAL_SECURITY_NUMBER_n` | SSA assignment rules |
 | Phone numbers (US) | `PHONE_NUMBER_n` | shape |
 | IPv4 addresses | `IP_ADDRESS_n` | octet range 0–255 |
+| IPv6 addresses | `IP_ADDRESS_n` | full parser validation (full, `::`-compressed, and IPv4-embedded forms; times and MAC addresses are not flagged) |
 | OpenAI-style API keys (`sk-…`) | `API_KEY_n` | shape |
 | AWS access key ids (`AKIA…`/`ASIA…`) | `ACCESS_KEY_n` | shape |
 | GitHub, Slack, JSON Web tokens | `ACCESS_TOKEN_n` | shape |

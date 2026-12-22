@@ -43,6 +43,27 @@ def test_finds_ipv4_address_and_rejects_out_of_range_octets():
     assert kinds_in("version 999.168.0.14 is not an address") == []
 
 
+def test_finds_ipv6_addresses_in_full_compressed_and_embedded_forms():
+    assert kinds_in("host 2001:0db8:85a3:0000:0000:8a2e:0370:7334 responded") == [
+        ("ipv6_address", "2001:0db8:85a3:0000:0000:8a2e:0370:7334")
+    ]
+    assert kinds_in("host 2001:db8::1 responded") == [("ipv6_address", "2001:db8::1")]
+    assert kinds_in("loopback ::1 here") == [("ipv6_address", "::1")]
+    assert kinds_in("mapped ::ffff:192.168.0.1 seen") == [
+        ("ipv6_address", "::ffff:192.168.0.1")
+    ]
+    assert kinds_in("url http://[2001:db8::1]:8080/path end") == [
+        ("ipv6_address", "2001:db8::1")
+    ]
+
+
+def test_rejects_colon_sequences_that_are_not_ipv6_addresses():
+    assert kinds_in("time 12:34:56 elapsed") == []
+    assert kinds_in("mac 00:1B:44:11:3A:B7 seen") == []
+    assert kinds_in("bad 2001:db8::1::2 here") == []
+    assert kinds_in("bad 1:2:3:4:5:6:7:8:9 here") == []
+
+
 def test_finds_provider_api_keys_and_tokens():
     assert ("openai_style_api_key", "sk-proj-abcdefghijklmnopqrstuvwx") in kinds_in(
         "key sk-proj-abcdefghijklmnopqrstuvwx here"

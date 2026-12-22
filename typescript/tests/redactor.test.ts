@@ -26,6 +26,19 @@ describe("recognizers", () => {
     assert.equal(redactor.restoreText(result.redactedText).includes("jane.doe@example.com"), true);
   });
 
+  test("recognizes IPv6 addresses and rejects colon sequences that are not addresses", () => {
+    const kindsIn = (text: string) =>
+      findRecognizedValues(text).map((value) => [value.kind, value.originalText]);
+    assert.deepEqual(kindsIn("host 2001:db8::1 responded"), [["ipv6_address", "2001:db8::1"]]);
+    assert.deepEqual(kindsIn("loopback ::1 here"), [["ipv6_address", "::1"]]);
+    assert.deepEqual(kindsIn("mapped ::ffff:192.168.0.1 seen"), [
+      ["ipv6_address", "::ffff:192.168.0.1"],
+    ]);
+    assert.deepEqual(kindsIn("time 12:34:56 elapsed"), []);
+    assert.deepEqual(kindsIn("mac 00:1B:44:11:3A:B7 seen"), []);
+    assert.deepEqual(kindsIn("bad 2001:db8::1::2 here"), []);
+  });
+
   test("rejects a card number that fails the Luhn checksum", () => {
     assert.deepEqual(findRecognizedValues("card 4111 1111 1111 1112"), []);
   });

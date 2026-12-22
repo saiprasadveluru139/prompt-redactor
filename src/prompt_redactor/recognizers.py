@@ -16,6 +16,7 @@ coreference the placeholder vault exists to preserve.
 
 from __future__ import annotations
 
+import ipaddress
 import re
 from dataclasses import dataclass
 
@@ -42,6 +43,26 @@ def _passes_luhn_checksum(digits: str) -> bool:
                 digit -= 9
         checksum_total += digit
     return checksum_total % 10 == 0
+
+
+def _is_valid_ipv6_address(candidate_text: str) -> bool:
+    """Return True when *candidate_text* parses as a real IPv6 address.
+
+    The candidate pattern is deliberately broad (hex digits, colons, and
+    dots, with at least two colons), so this parser check is what keeps
+    precision: times of day (``12:34:56``), MAC addresses (six groups, no
+    compression), and over-long group sequences are all rejected here
+    because none of them is a valid IPv6 address.
+    """
+    if "%" in candidate_text:
+        # Zone identifiers (``fe80::1%eth0``) are interface names, not part
+        # of the address value this package redacts.
+        return False
+    try:
+        ipaddress.IPv6Address(candidate_text)
+    except ValueError:
+        return False
+    return True
 
 
 def _is_plausible_social_security_number(digits: str) -> bool:
@@ -139,6 +160,17 @@ _PATTERN_RECOGNIZERS: list[tuple[str, str, re.Pattern[str], str]] = [
         "IP_ADDRESS",
         re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"),
         "ipv4",
+    ),
+    (
+        "ipv6_address",
+        "IP_ADDRESS",
+        # Broad candidate shape (at least two colons, ending in a hex
+        # digit); the parser validator rejects anything that is not a
+        # real IPv6 address. Covers the full eight-group form, the
+        # ``::``-compressed forms, and the IPv4-embedded form
+        # (``::ffff:192.168.0.1``).
+        re.compile(r"(?:[0-9A-Fa-f:.]*:){2,}[0-9A-Fa-f:.]*[0-9A-Fa-f]"),
+        "ipv6",
     ),
 ]
 
@@ -282,6 +314,8 @@ def _validator_accepts(validator_name: str, matched_text: str) -> bool:
         return _is_plausible_social_security_number(matched_text.replace("-", ""))
     if validator_name == "ipv4":
         return all(0 <= int(octet) <= 255 for octet in matched_text.split("."))
+    if validator_name == "ipv6":
+        return _is_valid_ipv6_address(matched_text)
     raise ValueError(f"Unknown validator: {validator_name}")
 
 
